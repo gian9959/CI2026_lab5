@@ -1,6 +1,6 @@
-from random import sample, choices, choice
+from random import sample, choices, choice, random
 
-N_RULES = 200
+N_RULES = 50
 
 INIT_STRENGTH = 100.0
 MIN_STRENGTH = 0.01
@@ -10,9 +10,10 @@ BID = 0.02
 TAX = 0.0005
 
 MAX_INTERNAL = 5
+MAX_COND = 3
 
 SENSOR_MSGS = ["breeze", "stench", "glitter", "bump", "scream", "at_start"]
-INTERNAL_MSGS = ["has_gold", "danger_ahead", "visited_here", "wumpus_near", "m1", "m2", "m3", "m4"]
+INTERNAL_MSGS = ["has_gold", "danger_ahead", "wumpus_near", "m1", "m2", "m3", "m4"]
 COND_MSGS = SENSOR_MSGS + INTERNAL_MSGS
 
 EFFECTOR_MSGS = ["fwd", "turn_l", "turn_r", "grab", "shoot", "climb"]
@@ -24,7 +25,12 @@ ALL_MSGS = COND_MSGS + EFFECTOR_MSGS
 STARTING_RULES = [(["glitter"], [], "grab"),
                   (["has_gold"], [], "has_gold"),
                   (["has_gold", "at_start"], [], "climb"),
-                  (["bump"], [], "turn_l")]
+                  (["bump"], [], "turn_l"),
+                  (["stench"], [], "wumpus_near"),
+                  (["stench"], [], "danger_ahead"),
+                  (["wumpus_near"], [], "shoot"),
+                  (["breeze"], [], "danger_ahead"),
+                  ([], ["stench", "breeze"], "fwd"),]
 
 class LCS:
     def __init__(self, n_rules=N_RULES, starting_rules=True):
@@ -112,6 +118,7 @@ class LCS:
 
             pos = set(a.pos_cond) | set(b.pos_cond)
             neg = set(a.neg_cond) | set(b.neg_cond)
+
             # if a condition appears in both pos and neg, discard it
             both = pos & neg
             pos -= both
@@ -131,9 +138,12 @@ class LCS:
             if exists:
                 continue
 
-            # children replaces weakest rule
-            victim = self.class_pop.index(min(self.class_pop, key=lambda c: c.strength))
-            self.class_pop[victim] = Classifier(pos, neg, a.out, INIT_STRENGTH)
+            if len(self.class_pop) >= N_RULES:
+                # children replaces weakest rule
+                victim = self.class_pop.index(min(self.class_pop, key=lambda c: c.strength))
+                self.class_pop[victim] = Classifier(pos, neg, a.out, INIT_STRENGTH)
+            else:
+                self.class_pop.append(Classifier(pos, neg, a.out, INIT_STRENGTH))
 
     def best_rules(self, n=10):
         return sorted(self.class_pop, key=lambda c: c.strength, reverse=True)[:n]

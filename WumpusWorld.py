@@ -16,8 +16,8 @@ R_SHOOT = -100
 R_DEATH = -1000
 R_WIN = 1000
 
-BATCH_SIZE = 500
-EPOCHS = 20
+BATCH_SIZE = 1000
+EPOCHS = 50
 
 class WumpusWorld:
     def __init__(self, n_worlds=BATCH_SIZE):
@@ -141,6 +141,10 @@ class Level:
     def reset(self):
         self.is_gold = True
         self.is_wumpus = True
+        self.steps = 0
+        self.bump = False
+        self.scream = False
+        self.outcome = "FAILED"
         self.player = Player()
 
     def step(self, action):
@@ -233,6 +237,8 @@ class Level:
             p.add("scream")
         if self.player.pos == START_POS:
             p.add("at_start")
+        if self.player.has_gold:
+            p.add("has_gold")
         return p
 
     def print_world(self):
