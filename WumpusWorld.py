@@ -189,7 +189,7 @@ class Level:
     def move_player(self):
         tmp_pos = (self.player.pos[0] + self.player.p_dir[0], self.player.pos[1] + self.player.p_dir[1])
         if 0 <= tmp_pos[0] < self.height and 0 <= tmp_pos[1] < self.width:
-            if tmp_pos not in self.pits and (self.wumpus_pos is None or tmp_pos != self.wumpus_pos):
+            if tmp_pos not in self.pits and (not self.is_wumpus or tmp_pos != self.wumpus_pos):
                 self.player.pos = tmp_pos
                 return True
             else:
